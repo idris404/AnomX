@@ -27,7 +27,7 @@ src = ["packages/anomx", "services/api", "services/dashboard", "services/orchest
 select = ["E", "F", "I", "UP", "B", "SIM"]
 
 [tool.pytest.ini_options]
-testpaths = ["packages/anomx/tests", "services/api/tests", "services/orchestrator/tests"]
+testpaths = ["packages/anomx/tests", "services/api/tests", "services/dashboard/tests", "services/orchestrator/tests", "services/stream-worker/tests"]
 pythonpath = ["packages/anomx", "services/api", "services/dashboard", "services/orchestrator", "services/stream-worker"]
 markers = [
     "integration: tests requiring PostgreSQL (docker compose up)",

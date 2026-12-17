@@ -21,6 +21,37 @@ def _get_json(path: str) -> dict[str, object]:
     return payload
 
 
+def _stream_names(streams: list[object]) -> list[str]:
+    return [str(item["name"]) for item in streams if isinstance(item, dict)]
+
+
+def _alert_table_rows(alerts: list[object]) -> list[dict[str, object]]:
+    rows = []
+    for alert in alerts:
+        if not isinstance(alert, dict):
+            continue
+        rows.append(
+            {
+                "observed_at": alert.get("observed_at"),
+                "score": alert.get("score"),
+                "summary": alert.get("summary"),
+                "alert_id": alert.get("alert_id"),
+            }
+        )
+    return rows
+
+
+def _alert_metric_values(alert: dict[str, object]) -> tuple[str, str | None, str | None]:
+    score = f"{float(alert.get('score', 0)):.3f}"
+    threshold = alert.get("ensemble_threshold")
+    value = alert.get("value")
+    return (
+        score,
+        f"{float(threshold):.3f}" if threshold is not None else None,
+        f"{float(value):.2f}" if value is not None else None,
+    )
+
+
 def main() -> None:
     st.set_page_config(page_title="AnomX Dashboard", layout="wide")
     st.title("AnomX — Anomaly Alerts")
@@ -38,7 +69,7 @@ def main() -> None:
         st.warning("No streams found. Run `make explain-demo` first.")
         return
 
-    stream_names = [str(item["name"]) for item in streams if isinstance(item, dict)]
+    stream_names = _stream_names(streams)
     selected_stream = st.sidebar.selectbox("Stream", stream_names)
     limit = st.sidebar.slider("Alert limit", min_value=5, max_value=50, value=15)
 
@@ -48,19 +79,7 @@ def main() -> None:
         st.info("No alerts for this stream yet.")
         return
 
-    table_rows = []
-    for alert in alerts:
-        if not isinstance(alert, dict):
-            continue
-        table_rows.append(
-            {
-                "observed_at": alert.get("observed_at"),
-                "score": alert.get("score"),
-                "summary": alert.get("summary"),
-                "alert_id": alert.get("alert_id"),
-            }
-        )
-
+    table_rows = _alert_table_rows(alerts)
     df = pd.DataFrame(table_rows)
     st.subheader(f"Alerts — {selected_stream}")
     st.dataframe(df, width="stretch", hide_index=True)
@@ -80,11 +99,12 @@ def main() -> None:
     st.markdown(f"**Summary:** {alert.get('summary', 'N/A')}")
 
     metric_cols = st.columns(3)
-    metric_cols[0].metric("Score", f"{float(alert.get('score', 0)):.3f}")
-    if alert.get("ensemble_threshold") is not None:
-        metric_cols[1].metric("Ensemble threshold", f"{float(alert['ensemble_threshold']):.3f}")
-    if alert.get("value") is not None:
-        metric_cols[2].metric("Observed value", f"{float(alert['value']):.2f}")
+    score, threshold, value = _alert_metric_values(alert)
+    metric_cols[0].metric("Score", score)
+    if threshold is not None:
+        metric_cols[1].metric("Ensemble threshold", threshold)
+    if value is not None:
+        metric_cols[2].metric("Observed value", value)
 
     st.markdown("**Rules**")
     for rule in alert.get("rules", []):
