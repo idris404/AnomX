@@ -3,6 +3,10 @@ name: CI
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 on:
   push:
     branches: [main, master]
@@ -29,6 +33,9 @@ jobs:
       - name: Lint
         run: make lint
 
+      - name: Check formatting
+        run: uv run --locked ruff format --check packages/anomx services/api services/dashboard services/orchestrator services/stream-worker
+
       - name: Type check
         run: make typecheck
 
@@ -37,3 +44,57 @@ jobs:
 
       - name: Build packages
         run: make build
+
+  integration-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v4
+        with:
+          version: "0.12.7"
+
+      - name: Set up Python 3.11
+        run: uv python install 3.11
+
+      - name: Install dependencies
+        run: uv sync --locked --all-packages --group dev
+
+      - name: Start PostgreSQL, Redis, and Redpanda
+        run: docker compose up -d --wait --wait-timeout 180
+
+      - name: Apply PostgreSQL schema
+        run: docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U anomx -d anomx -f /docker-entrypoint-initdb.d/init.sql
+
+      - name: Run full test suite without skips
+        run: |
+          uv run --locked pytest --junitxml=/tmp/anomx-pytest.xml
+          uv run --locked python -c "import xml.etree.ElementTree as ET; suite = ET.parse('/tmp/anomx-pytest.xml').getroot(); skipped = sum(int(node.get('skipped', 0)) for node in suite.iter('testsuite')); print(f'Skipped tests: {skipped}'); assert skipped == 0"
+
+      - name: Stop services
+        if: always()
+        run: docker compose down -v
+
+  api-docker-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build API image
+        run: docker build -f docker/Dockerfile.api -t anomx-api .
+
+      - name: Check API health endpoint
+        run: |
+          docker run --rm -d --name anomx-api-ci-check -p 127.0.0.1:18000:8000 anomx-api
+          trap 'docker stop anomx-api-ci-check' EXIT
+          for attempt in {1..15}; do
+            status=$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:18000/health || true)
+            if [ "$status" = "200" ]; then
+              echo "API /health returned HTTP 200"
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs anomx-api-ci-check
+          exit 1
