@@ -59,6 +59,50 @@ def test_detect_after_ingest(require_postgres: str, tmp_path: Path) -> None:
 
 
 @pytest.mark.integration
+def test_detection_rerun_replaces_scores_and_preserves_alerts(
+    require_postgres: str, tmp_path: Path
+) -> None:
+    stream_name = f"test_detect_rerun_{uuid4().hex[:8]}"
+    csv_path = tmp_path / "rerun.csv"
+    generate_timeseries_csv(csv_path, rows=100, anomaly_count=10)
+    source = CsvBatchSourceConfig(
+        name=stream_name,
+        source_type="csv_batch",
+        path=csv_path,
+        timestamp_column="timestamp",
+        value_column="value",
+    )
+    config = DetectConfig(detectors=[DetectorConfig(name="mad", type="mad", weight=1.0)])
+    settings = DatabaseSettings()
+    try:
+        IngestService(database=settings).ingest(source)
+        first = DetectService(database=settings).detect_stream(stream_name, config)
+        with psycopg.connect(require_postgres) as connection:
+            counts_before = connection.execute(
+                "SELECT (SELECT COUNT(*) FROM scores WHERE run_id = %s), "
+                "(SELECT COUNT(*) FROM alerts WHERE stream_id = %s)",
+                (first.run_id, first.stream_id),
+            ).fetchone()
+        assert counts_before is not None
+        assert counts_before[0] == 200
+        assert counts_before[1] > 0
+
+        second = DetectService(database=settings).detect_stream(stream_name, config)
+        with psycopg.connect(require_postgres) as connection:
+            counts_after = connection.execute(
+                "SELECT (SELECT COUNT(*) FROM scores WHERE observation_id IN "
+                "(SELECT id FROM observations WHERE stream_id = %s)), "
+                "(SELECT COUNT(*) FROM alerts WHERE stream_id = %s)",
+                (first.stream_id, first.stream_id),
+            ).fetchone()
+        assert counts_after == counts_before
+        assert second.run_id != first.run_id
+    finally:
+        with psycopg.connect(require_postgres) as connection:
+            cleanup_stream(connection, stream_name)
+
+
+@pytest.mark.integration
 def test_detect_records_failed_run_after_sql_error(
     require_postgres: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

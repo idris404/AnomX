@@ -116,6 +116,20 @@ class DetectionRepository:
             (run_id, observation_id, detector, score, is_anomaly),
         )
 
+    def delete_prior_scores(self, stream_id: UUID, source_run_id: UUID, run_id: UUID) -> None:
+        """Replace scores from earlier detections of the same ingestion run."""
+        self._connection.execute(
+            """
+            DELETE FROM scores AS score
+            USING runs AS run
+            WHERE score.run_id = run.id
+              AND run.stream_id = %s
+              AND run.metadata->>'source_run_id' = %s
+              AND run.id <> %s
+            """,
+            (stream_id, str(source_run_id), run_id),
+        )
+
     def insert_alert(
         self,
         run_id: UUID,
