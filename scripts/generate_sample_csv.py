@@ -18,7 +18,9 @@ def generate_timeseries_csv(
 ) -> None:
     start = datetime(2024, 1, 1, tzinfo=UTC)
     rng = random.Random(seed)
-    anomaly_indices = set(rng.sample(range(rows), min(anomaly_count, rows))) if anomaly_count else set()
+    anomaly_indices = (
+        set(rng.sample(range(rows), min(anomaly_count, rows))) if anomaly_count else set()
+    )
 
     timestamps: list[datetime] = []
     values: list[float] = []

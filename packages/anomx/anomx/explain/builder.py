@@ -53,7 +53,9 @@ class ExplanationBuilder:
                 explanation = _generic_explanation(state.name, score)
             detector_explanations.append(explanation)
             for key, value in explanation.contributions.items():
-                feature_contributions[key] = feature_contributions.get(key, 0.0) + value * state.weight
+                feature_contributions[key] = (
+                    feature_contributions.get(key, 0.0) + value * state.weight
+                )
 
         contributions = {
             state.name: state.weight
@@ -70,7 +72,9 @@ class ExplanationBuilder:
             item.summary for item in detector_explanations if item.detector == primary
         )
         observed_at = record["observed_at"]
-        observed_str = observed_at.isoformat() if hasattr(observed_at, "isoformat") else str(observed_at)
+        observed_str = (
+            observed_at.isoformat() if hasattr(observed_at, "isoformat") else str(observed_at)
+        )
 
         summary = (
             f"Ensemble alert (score={ensemble_score:.3f}, threshold={self._ensemble_threshold:.3f}). "
@@ -89,7 +93,9 @@ class ExplanationBuilder:
             observed_at=observed_str,
             value=float(record[self._value_key]) if self._value_key in record else None,
             detector_scores={key: round(value, 4) for key, value in detector_scores.items()},
-            feature_contributions={key: round(value, 4) for key, value in feature_contributions.items()},
+            feature_contributions={
+                key: round(value, 4) for key, value in feature_contributions.items()
+            },
             rules=rules,
             detectors=detector_explanations,
         )

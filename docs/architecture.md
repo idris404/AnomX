@@ -20,7 +20,7 @@ Dagster asset-centric orchestration (ADR 002):
 
 **Jobs:** `stream_pipeline`, `sample_csv_pipeline`, `nab_pipeline`
 
-**Compromis MVP:** materialisation manuelle via UI/CLI — pas de sensors/schedules, pas de Dagster dans Docker Compose.
+**MVP trade-off:** Trigger assets manually through the UI or CLI; no sensors, schedules, or Dagster service in Docker Compose.
 
 ## Phase 8 Scope (current)
 
@@ -33,7 +33,7 @@ Event-driven ingestion via Redpanda/Kafka (ADR 004):
 | `services/stream-worker/` | CLI consumer loop |
 | `scripts/publish_sample_to_kafka.py` | Demo producer (replays sample CSV) |
 
-**Compromis MVP:** micro-batch CLI, pas Debezium ni exactly-once — remplace le poll SQL Phase 6 pour Flux C.
+**MVP trade-off:** A micro-batch CLI replaces Phase 6 SQL polling for Stream C; no Debezium or exactly-once delivery.
 
 ## Phase 9 Scope (current)
 
@@ -46,7 +46,7 @@ MLOps + observability (ADR 005):
 | `GET /streams/{name}/runs` | Operational visibility |
 | `GET /metrics` | Prometheus scrape endpoint |
 
-**Compromis MVP:** file-based MLflow, pas de model registry ni Grafana — suffisant pour démo portfolio.
+**MVP trade-off:** File-based MLflow without a model registry or Grafana is sufficient for the portfolio demo.
 
 ## Phase 10 Scope (next)
 

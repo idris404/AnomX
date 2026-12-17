@@ -61,14 +61,18 @@ class IngestService:
 
             if config.source_type in _FILE_SOURCE_TYPES:
                 content_hash = _file_content_hash(config)
-                existing_run = repository.find_completed_run_by_content_hash(stream_id, content_hash)
+                existing_run = repository.find_completed_run_by_content_hash(
+                    stream_id, content_hash
+                )
                 if existing_run is not None:
                     return _skipped_result(existing_run, stream_id, config.name, content_hash)
                 records = source.read()
             else:
                 records = source.read()
                 content_hash = records_content_hash(records)
-                existing_run = repository.find_completed_run_by_content_hash(stream_id, content_hash)
+                existing_run = repository.find_completed_run_by_content_hash(
+                    stream_id, content_hash
+                )
                 if existing_run is not None:
                     return _skipped_result(existing_run, stream_id, config.name, content_hash)
 
@@ -158,7 +162,9 @@ def _skipped_result(
 
 
 def _source_run_metadata(config: SourceConfig) -> dict[str, Any]:
-    if isinstance(config, (CsvBatchSourceConfig, NabBatchSourceConfig, OnlineRetailBatchSourceConfig)):
+    if isinstance(
+        config, (CsvBatchSourceConfig, NabBatchSourceConfig, OnlineRetailBatchSourceConfig)
+    ):
         return {"source_path": str(config.path)}
     if config.source_type == "postgres_query":
         return {"query": config.query}
@@ -193,5 +199,7 @@ def records_content_hash(records: list[dict[str, Any]]) -> str:
 
 
 def row_fingerprint(stream_id: UUID, observed_at: datetime, payload: dict[str, Any]) -> str:
-    content = f"{stream_id}|{observed_at.isoformat()}|{json.dumps(payload, sort_keys=True, default=str)}"
+    content = (
+        f"{stream_id}|{observed_at.isoformat()}|{json.dumps(payload, sort_keys=True, default=str)}"
+    )
     return hashlib.sha256(content.encode()).hexdigest()

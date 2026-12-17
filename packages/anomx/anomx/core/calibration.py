@@ -1,4 +1,4 @@
-"""Threshold calibration utilities (Phase 0 stub)."""
+"""Utilities for calibrating anomaly score thresholds."""
 
 from __future__ import annotations
 

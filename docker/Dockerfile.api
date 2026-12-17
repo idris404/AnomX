@@ -7,8 +7,9 @@ RUN pip install --no-cache-dir uv
 COPY pyproject.toml uv.lock ./
 COPY packages/anomx ./packages/anomx
 COPY services/api ./services/api
+COPY config ./config
 
-RUN uv sync --frozen --all-packages --no-dev --package anomx-api
+RUN uv sync --frozen --no-dev --package anomx-api
 
 ENV PATH="/app/.venv/bin:$PATH"
 

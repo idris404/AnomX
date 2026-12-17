@@ -1,4 +1,4 @@
-.PHONY: install test test-unit lint typecheck build api worker dashboard orchestrator stream-worker docker-up docker-down db-migrate sample-data ingest-demo clean help nab-data retail-data nab-demo postgres-demo orchestrator-demo kafka-demo
+.PHONY: install test test-unit lint typecheck build api worker dashboard orchestrator stream-worker docker-up docker-down db-migrate db-reset sample-data ingest-demo detect-demo benchmark explain-demo api-demo mlops-demo clean repair-venv help nab-data retail-data nab-demo postgres-demo orchestrator-demo kafka-demo
 
 UV ?= uv
 
@@ -39,9 +39,13 @@ install:
 	$(UV) sync --locked --all-packages --group dev
 
 repair-venv:
+ifeq ($(OS),Windows_NT)
 	powershell -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object { $$_.ExecutablePath -like '*AnomX\\.venv*' } | ForEach-Object { Stop-Process -Id $$_.ProcessId -Force -ErrorAction SilentlyContinue }"
 	if exist .venv rmdir /s /q .venv
-	uv sync --all-packages --group dev --link-mode=copy
+else
+	rm -rf .venv
+endif
+	$(UV) sync --locked --all-packages --group dev --link-mode=copy
 
 test:
 	$(UV) run --locked pytest
@@ -138,6 +142,10 @@ postgres-demo: explain-demo
 	uv run anomx detect --stream postgres_observations_hourly --config config/detectors.yaml
 
 clean:
+ifeq ($(OS),Windows_NT)
 	if exist .pytest_cache rmdir /s /q .pytest_cache
 	if exist .mypy_cache rmdir /s /q .mypy_cache
 	if exist .ruff_cache rmdir /s /q .ruff_cache
+else
+	rm -rf .pytest_cache .mypy_cache .ruff_cache
+endif

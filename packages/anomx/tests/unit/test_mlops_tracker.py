@@ -46,4 +46,7 @@ def test_mlflow_tracker_disabled_returns_none() -> None:
         detectors=[DetectorConfig(name="mad", type="mad", weight=1.0, params={})],
     )
 
-    assert tracker.log_detect_run(result, config, detect_config_path=Path("config/detectors.yaml")) is None
+    assert (
+        tracker.log_detect_run(result, config, detect_config_path=Path("config/detectors.yaml"))
+        is None
+    )

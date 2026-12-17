@@ -35,7 +35,9 @@ class IsolationForestDetector:
             raise ValueError(msg)
         self._model.fit(matrix)
         self._is_fitted = True
-        logger.debug("isolation_forest_fitted", n_samples=matrix.shape[0], n_features=matrix.shape[1])
+        logger.debug(
+            "isolation_forest_fitted", n_samples=matrix.shape[0], n_features=matrix.shape[1]
+        )
 
     def score(self, data: list[dict[str, Any]]) -> list[float]:
         if not self._is_fitted:

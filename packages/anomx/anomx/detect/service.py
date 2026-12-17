@@ -26,7 +26,9 @@ class DetectResult(BaseModel):
     source_run_id: UUID
     observations_scored: int
     alerts_created: int
-    ensemble_threshold: float = Field(description="Calibrated percentile threshold on ensemble scores")
+    ensemble_threshold: float = Field(
+        description="Calibrated percentile threshold on ensemble scores"
+    )
 
 
 class DetectService:

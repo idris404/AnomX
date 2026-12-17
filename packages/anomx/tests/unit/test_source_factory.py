@@ -6,7 +6,11 @@ from pathlib import Path
 
 import pytest
 
-from anomx.config.models import CsvBatchSourceConfig, NabBatchSourceConfig, PostgresQuerySourceConfig
+from anomx.config.models import (
+    CsvBatchSourceConfig,
+    NabBatchSourceConfig,
+    PostgresQuerySourceConfig,
+)
 from anomx.connectors.csv_batch import CsvBatchSource
 from anomx.connectors.factory import build_source
 from anomx.connectors.nab_batch import NabBatchSource
