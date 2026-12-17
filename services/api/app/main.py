@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from time import perf_counter
 
 import structlog
 from fastapi import FastAPI, Request, Response
@@ -44,9 +45,11 @@ app.include_router(runs_router)
 
 @app.middleware("http")
 async def prometheus_middleware(request: Request, call_next):  # type: ignore[no-untyped-def]
-    endpoint = request.url.path
-    with HTTP_REQUEST_LATENCY_SECONDS.labels(request.method, endpoint).time():
-        response = await call_next(request)
+    started = perf_counter()
+    response = await call_next(request)
+    route = request.scope.get("route")
+    endpoint = getattr(route, "path", "unmatched")
+    HTTP_REQUEST_LATENCY_SECONDS.labels(request.method, endpoint).observe(perf_counter() - started)
     HTTP_REQUESTS_TOTAL.labels(request.method, endpoint, str(response.status_code)).inc()
     return response
 
