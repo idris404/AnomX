@@ -6,7 +6,7 @@ from uuid import uuid4
 from anomx.config.detect_models import DetectConfig, DetectDefaults, DetectorConfig
 from anomx.config.models import MlflowSettings
 from anomx.detect.service import DetectResult
-from anomx.mlops.tracker import MlflowDetectTracker, detect_config_params
+from anomx.mlops.tracker import MlflowDetectTracker, detect_config_params, resolve_tracking_uri
 
 
 def test_detect_config_params_flattens_detectors() -> None:
@@ -50,3 +50,17 @@ def test_mlflow_tracker_disabled_returns_none() -> None:
         tracker.log_detect_run(result, config, detect_config_path=Path("config/detectors.yaml"))
         is None
     )
+
+
+def test_default_tracking_uri_is_shared_from_stream_worker(monkeypatch) -> None:
+    root = Path(__file__).resolve().parents[4]
+    default_uri = MlflowSettings().tracking_uri
+    monkeypatch.chdir(root)
+    cli_uri = resolve_tracking_uri(default_uri)
+    monkeypatch.chdir(root / "services" / "stream-worker")
+    worker_uri = resolve_tracking_uri(default_uri)
+
+    assert worker_uri == cli_uri == f"sqlite:///{root / 'mlruns/mlflow.db'}"
+    assert resolve_tracking_uri("file:mlruns") == (root / "mlruns").as_uri()
+    assert resolve_tracking_uri("https://tracking.example.org") == "https://tracking.example.org"
+    assert resolve_tracking_uri("sqlite:////tmp/mlflow.db") == "sqlite:////tmp/mlflow.db"
