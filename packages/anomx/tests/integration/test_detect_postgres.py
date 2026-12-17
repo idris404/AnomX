@@ -49,7 +49,10 @@ def test_detect_after_ingest(require_postgres: str, tmp_path: Path) -> None:
 
         with postgres_connection(settings.dsn) as connection:
             repository = DetectionRepository(connection)
-            assert repository.count_alerts_for_run(detect_result.run_id) == detect_result.alerts_created
+            assert (
+                repository.count_alerts_for_run(detect_result.run_id)
+                == detect_result.alerts_created
+            )
     finally:
         with psycopg.connect(require_postgres) as connection:
             cleanup_stream(connection, stream_name)

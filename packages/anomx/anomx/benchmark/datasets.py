@@ -47,7 +47,9 @@ def _build_synthetic_dataset(config: SyntheticDatasetConfig, seed: int) -> Bench
         )
 
     duration_hours = (config.n_samples * config.interval_seconds) / 3600.0
-    return BenchmarkDataset(records=records, ground_truth=anomaly_indices, duration_hours=duration_hours)
+    return BenchmarkDataset(
+        records=records, ground_truth=anomaly_indices, duration_hours=duration_hours
+    )
 
 
 def _build_csv_dataset(config: CsvDatasetConfig) -> BenchmarkDataset:
@@ -73,4 +75,6 @@ def _build_csv_dataset(config: CsvDatasetConfig) -> BenchmarkDataset:
         )
 
     duration_hours = (len(records) * config.interval_seconds) / 3600.0
-    return BenchmarkDataset(records=records, ground_truth=ground_truth, duration_hours=duration_hours)
+    return BenchmarkDataset(
+        records=records, ground_truth=ground_truth, duration_hours=duration_hours
+    )

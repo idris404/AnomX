@@ -62,7 +62,9 @@ class NabBatchSource:
         return records
 
 
-def _load_anomaly_windows(labels_path: Path | None, labels_key: str) -> list[tuple[datetime, datetime]]:
+def _load_anomaly_windows(
+    labels_path: Path | None, labels_key: str
+) -> list[tuple[datetime, datetime]]:
     if labels_path is None or not labels_path.exists():
         return []
 

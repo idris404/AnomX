@@ -62,8 +62,7 @@ class MADDetector:
 
     def score(self, data: list[dict[str, Any]]) -> list[float]:
         return [
-            abs(_extract_value(record, self._value_key) - self._median)
-            / (_MAD_SCALE * self._mad)
+            abs(_extract_value(record, self._value_key) - self._median) / (_MAD_SCALE * self._mad)
             for record in data
         ]
 

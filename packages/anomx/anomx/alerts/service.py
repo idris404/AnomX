@@ -125,8 +125,7 @@ def _to_detail(row: dict[str, Any]) -> AlertDetail:
                 summary=str(item.get("summary", "")),
                 rules=[str(rule) for rule in item.get("rules", [])],
                 contributions={
-                    str(key): float(val)
-                    for key, val in (item.get("contributions") or {}).items()
+                    str(key): float(val) for key, val in (item.get("contributions") or {}).items()
                 },
             )
         )
@@ -137,8 +136,7 @@ def _to_detail(row: dict[str, Any]) -> AlertDetail:
         ensemble_score=_optional_float(explanation.get("ensemble_score")),
         ensemble_threshold=_optional_float(explanation.get("ensemble_threshold")),
         detector_scores={
-            str(key): float(val)
-            for key, val in (explanation.get("detector_scores") or {}).items()
+            str(key): float(val) for key, val in (explanation.get("detector_scores") or {}).items()
         },
         detectors=detectors,
     )

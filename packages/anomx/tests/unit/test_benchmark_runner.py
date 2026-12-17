@@ -4,7 +4,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from anomx.benchmark.models import BenchmarkConfig, DetectorConfig, OutputConfig, SyntheticDatasetConfig
+from anomx.benchmark.models import (
+    BenchmarkConfig,
+    DetectorConfig,
+    OutputConfig,
+    SyntheticDatasetConfig,
+)
 from anomx.benchmark.runner import BenchmarkRunner
 from anomx.config.loader import load_benchmark_config
 

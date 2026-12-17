@@ -82,7 +82,8 @@ class EnsembleDetector:
             raw_scores = state.detector.score(data)
             normalized = _min_max_normalize(raw_scores, state.score_min, state.score_max)
             combined = [
-                total + state.weight * score for total, score in zip(combined, normalized, strict=True)
+                total + state.weight * score
+                for total, score in zip(combined, normalized, strict=True)
             ]
         return combined
 

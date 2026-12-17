@@ -73,7 +73,9 @@ def build_parser() -> argparse.ArgumentParser:
         help="Path to app settings YAML (database connection)",
     )
 
-    benchmark_parser = subparsers.add_parser("benchmark", help="Run reproducible detector benchmark")
+    benchmark_parser = subparsers.add_parser(
+        "benchmark", help="Run reproducible detector benchmark"
+    )
     benchmark_parser.add_argument(
         "--config",
         type=Path,

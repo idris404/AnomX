@@ -33,4 +33,6 @@ class WebhookAlerter:
             timeout=self._settings.timeout_seconds,
         )
         response.raise_for_status()
-        logger.info("webhook_alert_sent", alert_id=alert.get("alert_id"), status=response.status_code)
+        logger.info(
+            "webhook_alert_sent", alert_id=alert.get("alert_id"), status=response.status_code
+        )

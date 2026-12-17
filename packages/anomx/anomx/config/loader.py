@@ -27,7 +27,11 @@ def load_yaml(path: Path) -> dict[str, Any]:
 
 def load_app_settings(path: Path | None = None) -> AppSettings:
     config_path = path or Path("config/settings.yaml")
-    settings = AppSettings.model_validate(load_yaml(config_path)) if config_path.exists() else AppSettings()
+    settings = (
+        AppSettings.model_validate(load_yaml(config_path))
+        if config_path.exists()
+        else AppSettings()
+    )
     port = os.getenv("ANOMX_POSTGRES_PORT")
     if port is not None:
         settings.database.port = int(port)
