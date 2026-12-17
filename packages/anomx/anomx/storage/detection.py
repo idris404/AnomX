@@ -67,8 +67,8 @@ class DetectionRepository:
     ) -> UUID:
         row = self._connection.execute(
             """
-            INSERT INTO runs (stream_id, status, metadata)
-            VALUES (%s, 'running', %s)
+            INSERT INTO runs (stream_id, status, started_at, metadata)
+            VALUES (%s, 'running', clock_timestamp(), %s)
             RETURNING id
             """,
             (stream_id, Jsonb({**metadata, "run_type": "detection"})),
@@ -81,7 +81,7 @@ class DetectionRepository:
             """
             UPDATE runs
             SET status = 'completed',
-                finished_at = now(),
+                finished_at = clock_timestamp(),
                 metadata = metadata || %s::jsonb
             WHERE id = %s
             """,
@@ -93,7 +93,7 @@ class DetectionRepository:
             """
             UPDATE runs
             SET status = 'failed',
-                finished_at = now(),
+                finished_at = clock_timestamp(),
                 metadata = metadata || %s::jsonb
             WHERE id = %s
             """,
@@ -114,6 +114,20 @@ class DetectionRepository:
             VALUES (%s, %s, %s, %s, %s)
             """,
             (run_id, observation_id, detector, score, is_anomaly),
+        )
+
+    def delete_prior_scores(self, stream_id: UUID, source_run_id: UUID, run_id: UUID) -> None:
+        """Replace scores from earlier detections of the same ingestion run."""
+        self._connection.execute(
+            """
+            DELETE FROM scores AS score
+            USING runs AS run
+            WHERE score.run_id = run.id
+              AND run.stream_id = %s
+              AND run.metadata->>'source_run_id' = %s
+              AND run.id <> %s
+            """,
+            (stream_id, str(source_run_id), run_id),
         )
 
     def insert_alert(

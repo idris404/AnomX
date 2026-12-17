@@ -99,6 +99,7 @@ class DetectService:
             alerts_created = 0
             try:
                 with connection.transaction():
+                    repository.delete_prior_scores(stream_id, source_run_id, detection_run_id)
                     detector_flags = {
                         state.name: state.detector.predict(records) for state in ensemble.states
                     }

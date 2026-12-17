@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 import structlog
 
 from anomx.config.detect_models import DetectConfig
+from anomx.config.loader import workspace_root
 from anomx.config.models import MlflowSettings
 from anomx.detect.service import DetectResult
 
@@ -36,7 +38,9 @@ class MlflowDetectTracker:
 
         import mlflow
 
-        tracking_uri = self._settings.tracking_uri
+        tracking_uri = resolve_tracking_uri(
+            os.getenv("MLFLOW_TRACKING_URI", self._settings.tracking_uri)
+        )
         if tracking_uri.startswith("sqlite:///"):
             db_path = tracking_uri.removeprefix("sqlite:///")
             Path(db_path).parent.mkdir(parents=True, exist_ok=True)
@@ -71,6 +75,22 @@ class MlflowDetectTracker:
                 mlflow_run_id=mlflow_run_id,
             )
             return str(mlflow_run_id)
+
+
+def resolve_tracking_uri(uri: str) -> str:
+    """Anchor relative local tracking stores to the shared workspace root."""
+    root = workspace_root()
+    if root is None:
+        return uri
+    if uri.startswith("sqlite:///"):
+        path = Path(uri.removeprefix("sqlite:///"))
+        return f"sqlite:///{(root / path).resolve()}" if not path.is_absolute() else uri
+    if uri.startswith("file:"):
+        path = Path(uri.removeprefix("file:"))
+        return (root / path).resolve().as_uri() if not path.is_absolute() else uri
+    if "://" not in uri and not Path(uri).is_absolute():
+        return str((root / uri).resolve())
+    return uri
 
 
 def detect_config_params(config: DetectConfig) -> dict[str, str]:

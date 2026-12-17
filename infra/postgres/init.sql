@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS runs (
     stream_id   UUID NOT NULL REFERENCES streams(id) ON DELETE CASCADE,
     status      TEXT NOT NULL DEFAULT 'pending'
                 CHECK (status IN ('pending', 'running', 'completed', 'failed')),
-    started_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+    started_at  TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),
     finished_at TIMESTAMPTZ,
     metadata    JSONB NOT NULL DEFAULT '{}'
 );
