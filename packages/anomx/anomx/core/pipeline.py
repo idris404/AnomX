@@ -1,4 +1,4 @@
-"""Pipeline orchestration (Phase 0 stub)."""
+"""Run a source-to-sink ingestion pipeline."""
 
 from __future__ import annotations
 
