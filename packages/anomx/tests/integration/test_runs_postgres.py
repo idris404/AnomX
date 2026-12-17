@@ -2,14 +2,18 @@
 
 from __future__ import annotations
 
+import time
 from uuid import uuid4
 
+import psycopg
 import pytest
 
 from anomx.config.models import CsvBatchSourceConfig, DatabaseSettings
 from anomx.detect.service import DetectService
 from anomx.ingest.service import IngestService
 from anomx.runs.service import RunService
+from anomx.storage.detection import DetectionRepository
+from anomx.storage.ingestion import IngestionRepository
 from tests.helpers import cleanup_stream, generate_timeseries_csv
 
 
@@ -52,5 +56,30 @@ def test_list_runs_for_stream(require_postgres: str, tmp_path) -> None:
     finally:
         import psycopg
 
+        with psycopg.connect(require_postgres) as connection:
+            cleanup_stream(connection, stream_name)
+
+
+@pytest.mark.integration
+def test_completed_runs_record_elapsed_wall_time(require_postgres: str) -> None:
+    stream_name = f"test_run_duration_{uuid4().hex[:8]}"
+    try:
+        with psycopg.connect(require_postgres, row_factory=psycopg.rows.dict_row) as connection:
+            ingestion = IngestionRepository(connection)
+            stream_id = ingestion.get_or_create_stream(stream_name, "csv_batch", {})
+            source_run_id = ingestion.create_run(stream_id, {})
+            time.sleep(0.02)
+            ingestion.complete_run(source_run_id, {}, row_count=0)
+            detection = DetectionRepository(connection)
+            detection_run_id = detection.create_detection_run(stream_id, source_run_id, {})
+            time.sleep(0.02)
+            detection.complete_detection_run(detection_run_id, {})
+            rows = connection.execute(
+                "SELECT started_at, finished_at FROM runs WHERE id IN (%s, %s)",
+                (source_run_id, detection_run_id),
+            ).fetchall()
+            assert len(rows) == 2
+            assert all(row["finished_at"] > row["started_at"] for row in rows)
+    finally:
         with psycopg.connect(require_postgres) as connection:
             cleanup_stream(connection, stream_name)

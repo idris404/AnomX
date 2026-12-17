@@ -57,8 +57,8 @@ class IngestionRepository:
     def create_run(self, stream_id: UUID, metadata: dict[str, Any]) -> UUID:
         row = self._connection.execute(
             """
-            INSERT INTO runs (stream_id, status, metadata)
-            VALUES (%s, 'running', %s)
+            INSERT INTO runs (stream_id, status, started_at, metadata)
+            VALUES (%s, 'running', clock_timestamp(), %s)
             RETURNING id
             """,
             (stream_id, Jsonb(metadata)),
@@ -78,7 +78,7 @@ class IngestionRepository:
             """
             UPDATE runs
             SET status = 'completed',
-                finished_at = now(),
+                finished_at = clock_timestamp(),
                 metadata = metadata || %s::jsonb
             WHERE id = %s
             """,
@@ -90,7 +90,7 @@ class IngestionRepository:
             """
             UPDATE runs
             SET status = 'failed',
-                finished_at = now(),
+                finished_at = clock_timestamp(),
                 metadata = metadata || %s::jsonb
             WHERE id = %s
             """,
