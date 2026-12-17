@@ -92,7 +92,7 @@ def main() -> None:
 
     contributions = alert.get("feature_contributions") or {}
     if contributions:
-        st.markdown("**Feature contributions**")
+        st.markdown("**Feature contributions (weighted normalized score change)**")
         st.json(contributions)
 
     detectors = alert.get("detectors") or []

@@ -58,3 +58,11 @@ def test_explanation_builder_produces_summary_and_rules() -> None:
     assert len(explanation.rules) >= 3
     assert len(explanation.detectors) == 2
     assert explanation.value is not None
+    expected = sum(
+        item.contributions.get("value", 0.0) * state.weight / (state.score_max - state.score_min)
+        for item, state in zip(explanation.detectors, ensemble.states, strict=True)
+        if state.score_max > state.score_min
+    )
+    actual = explanation.feature_contributions["value"]
+    assert actual == round(expected, 4)
+    assert f"Weighted normalized score change value={expected:+.4f}" in explanation.rules

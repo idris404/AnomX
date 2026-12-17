@@ -52,9 +52,10 @@ class ExplanationBuilder:
             else:
                 explanation = _generic_explanation(state.name, score)
             detector_explanations.append(explanation)
+            score_range = state.score_max - state.score_min
             for key, value in explanation.contributions.items():
-                feature_contributions[key] = (
-                    feature_contributions.get(key, 0.0) + value * state.weight
+                feature_contributions[key] = feature_contributions.get(key, 0.0) + (
+                    value / score_range * state.weight if score_range > 0 else 0.0
                 )
 
         contributions = {
@@ -82,6 +83,10 @@ class ExplanationBuilder:
         )
         rules = [
             f"Ensemble score {ensemble_score:.3f} exceeded threshold {self._ensemble_threshold:.3f}",
+            *[
+                f"Weighted normalized score change {key}={value:+.4f}"
+                for key, value in feature_contributions.items()
+            ],
             *[rule for item in detector_explanations for rule in item.rules],
         ]
 
