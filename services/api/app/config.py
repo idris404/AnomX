@@ -6,7 +6,7 @@ from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from anomx.config.loader import load_app_settings
+from anomx.config.loader import load_app_settings, resolve_settings_path
 from anomx.config.models import AlertingSettings, DatabaseSettings
 
 
@@ -38,8 +38,9 @@ class Settings(BaseSettings):
         return f"redis://{self.redis_host}:{self.redis_port}/0"
 
     def database_settings(self) -> DatabaseSettings:
-        if self.settings_path.exists():
-            return load_app_settings(self.settings_path).database
+        settings_path = resolve_settings_path(self.settings_path)
+        if settings_path.exists():
+            return load_app_settings(settings_path).database
         return DatabaseSettings(
             host=self.postgres_host,
             port=self.postgres_port,
@@ -49,6 +50,7 @@ class Settings(BaseSettings):
         )
 
     def alerting_settings(self) -> AlertingSettings:
-        if self.settings_path.exists():
-            return load_app_settings(self.settings_path).alerting
+        settings_path = resolve_settings_path(self.settings_path)
+        if settings_path.exists():
+            return load_app_settings(settings_path).alerting
         return AlertingSettings()

@@ -26,7 +26,7 @@ def load_yaml(path: Path) -> dict[str, Any]:
 
 
 def load_app_settings(path: Path | None = None) -> AppSettings:
-    config_path = path or Path("config/settings.yaml")
+    config_path = resolve_settings_path(path)
     settings = (
         AppSettings.model_validate(load_yaml(config_path))
         if config_path.exists()
@@ -36,6 +36,20 @@ def load_app_settings(path: Path | None = None) -> AppSettings:
     if port is not None:
         settings.database.port = int(port)
     return settings
+
+
+def resolve_settings_path(path: Path | None = None) -> Path:
+    """Resolve the default settings file from the workspace, independent of cwd."""
+    if path is not None and path != Path("config/settings.yaml"):
+        return path
+    override = os.getenv("ANOMX_SETTINGS_PATH")
+    if override:
+        return Path(override)
+    for parent in Path(__file__).resolve().parents:
+        candidate = parent / "config" / "settings.yaml"
+        if candidate.is_file():
+            return candidate
+    return Path("config/settings.yaml")
 
 
 def load_source_config(path: Path, *, path_base: Path | None = None) -> SourceConfig:
